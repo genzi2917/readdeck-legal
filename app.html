@@ -2,7 +2,8 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도서당 설치</title>
 <!-- 공유 카드 QR이 가리키는 설치 안내 페이지 (apps/mobile/src/features/share/InstallQR.tsx).
-     iPhone은 App Store로 바로 보낸다. Android는 Play 스토어로 바로 보낸다(2026-12-03 Play 정식 출시, ANDROID_OPEN = true). -->
+     iPhone은 App Store로 바로 보낸다. Android는 Play 스토어로 바로 보낸다(2026-12-03 Play 정식 출시, ANDROID_OPEN = true).
+     친구 초대 링크(app.html?c=코드, docs/invite-event.md)면 바로 넘기지 않고 코드를 보여 준다: [코드 복사하고 설치하기] → 복사 뒤 기기에 맞는 스토어. -->
 <style>
 :root{--bg:#faf5ea;--text:#3b2f22;--text2:#7a6a55;--btn:#3b2f22;--btnText:#faf5ea;--line:#e6dcc8}
 @media (prefers-color-scheme:dark){:root{--bg:#000;--text:#f5f5f5;--text2:#aaa;--btn:#f5f5f5;--btnText:#000;--line:#262626}}
@@ -11,20 +12,59 @@ main{max-width:420px;margin:0 auto;padding:56px 16px;text-align:center}
 h1{font-size:28px;margin:0}
 .sub{color:var(--text2);margin:6px 0 32px}
 a.btn{display:block;padding:14px;border-radius:12px;background:var(--btn);color:var(--btnText);text-decoration:none;font-weight:700;margin:10px 0}
+.invite{display:none;border:1px solid var(--line);border-radius:16px;padding:20px 16px;margin:0 0 20px}
+.code{font-size:34px;font-weight:800;letter-spacing:6px;margin:6px 0;user-select:all;-webkit-user-select:all}
+.small{color:var(--text2);font-size:14px;margin:4px 0}
+a.link{color:var(--text2);font-size:14px}
 .note{color:var(--text2);font-size:14px;border-top:1px solid var(--line);margin-top:28px;padding-top:16px}
 </style></head>
 <body><main>
 <h1>도서당 圖書堂</h1>
 <p class="sub">독서 기록 · 책 추천 · 아이와 함께 읽는 독서 앱</p>
+<div class="invite" id="invite">
+  <p class="small">💌 친구가 도서당에 초대했어요</p>
+  <div class="code" id="code"></div>
+  <p class="small">앱을 설치하고 가입한 뒤 이 초대 코드를 넣으면<br>엽전 선물을 드려요 (가입 7일 안)</p>
+  <a class="btn" id="go" href="#">코드 복사하고 설치하기</a>
+  <p class="small" id="copied" style="display:none">코드를 복사했어요. 가입한 뒤 붙여 넣어 주세요.</p>
+  <a class="link" id="open" href="#">이미 설치했다면 앱에서 열기</a>
+</div>
 <a class="btn" href="https://apps.apple.com/kr/app/id6832539386">iPhone · App Store에서 받기</a>
 <a class="btn" id="android" href="https://play.google.com/store/apps/details?id=kr.readdeck.app">Android · Play 스토어에서 받기</a>
 <p class="note" id="androidNote">Android 앱은 곧 Play 스토어에 열려요.</p>
 </main>
 <script>
 var ANDROID_OPEN = true;
+var IOS = 'https://apps.apple.com/kr/app/id6832539386';
+var PLAY = 'https://play.google.com/store/apps/details?id=kr.readdeck.app';
 var ua = navigator.userAgent || '';
+var isIOS = /iPhone|iPad|iPod/.test(ua), isAndroid = /Android/.test(ua);
 if (!ANDROID_OPEN) { document.getElementById('android').style.display = 'none'; } else { document.getElementById('androidNote').style.display = 'none'; }
-if (/iPhone|iPad|iPod/.test(ua)) location.replace('https://apps.apple.com/kr/app/id6832539386');
-else if (ANDROID_OPEN && /Android/.test(ua)) location.replace('https://play.google.com/store/apps/details?id=kr.readdeck.app');
+var m = /[?&]c=([A-Za-z0-9]{6})(?:&|$)/.exec(location.search);
+var code = m ? m[1].toUpperCase() : null;
+if (code) {
+  // 초대 링크: 코드를 보여 주고, 누르면 복사한 뒤 기기에 맞는 스토어로
+  var play = PLAY + '&referrer=' + encodeURIComponent('invite=' + code);
+  document.getElementById('invite').style.display = 'block';
+  document.getElementById('code').textContent = code;
+  document.getElementById('android').href = play;
+  document.getElementById('open').href = 'readdeck://invite?c=' + code;
+  var go = document.getElementById('go');
+  if (!isIOS && !isAndroid) go.textContent = '코드 복사하기';
+  go.addEventListener('click', function (e) {
+    e.preventDefault();
+    var done = function () {
+      document.getElementById('copied').style.display = 'block';
+      if (isIOS) location.href = IOS; else if (isAndroid && ANDROID_OPEN) location.href = play;
+    };
+    var fallback = function () {
+      var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); } catch (x) {}
+      document.body.removeChild(t); done();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback); else fallback();
+  });
+} else if (isIOS) location.replace(IOS);
+else if (ANDROID_OPEN && isAndroid) location.replace(PLAY);
 </script>
 </body></html>
